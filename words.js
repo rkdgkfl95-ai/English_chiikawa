@@ -1,7 +1,8 @@
 // Word lists are saved separately from the speaking sessions. Photos stay in memory.
 const vocabulary=(()=>{
  const key='jam-words-v1';
- let deck=[],draft=[],photoRows=new Set(),quiz,session,scriptPromise,mode='meaning';
+ const apiKeyStorage='jam-gemini-api-key-v1';
+ let deck=[],draft=[],photoRows=new Set(),quiz,session,mode='meaning';
  const count=n=>T(n.toLocaleString()+(n===1?' word':' words'),n.toLocaleString()+'개');
  const normal=s=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
  const action=(id,label,style='plain')=>'<button type="button" class="'+style+'" data-word="'+id+'">'+label+'</button>';
@@ -52,59 +53,18 @@ const vocabulary=(()=>{
    draft=deck.map(p=>p.slice());photoRows.clear();sources.clear();pending=[];
    if(deck.length)return review();
    present(T('Word quiz','단어 외우기'),upload(T('Add a vocabulary photo','단어장 사진 추가'),true)+
-    '<p class="note">'+T('Photograph a word list or a workbook page with blue headwords. Check your words before starting.','단어 목록이나 파란색 표제어가 있는 교재를 찍어 주세요. 퀴즈 전에 단어와 뜻을 확인할 수 있어요.')+'</p>'+
-    '<p class="note">'+T('Your browser reads the photo on this device. Your list and corrections stay in this browser.','사진은 이 기기에서만 읽고, 단어와 수정 내용은 브라우저에 저장해요.')+'</p>'+
+    '<p class="note">'+T('Photograph a word list or a workbook page. Check your words before starting.','단어 목록이나 영어 교재 페이지를 찍어 주세요. 퀴즈 전에 단어와 뜻을 확인할 수 있어요.')+'</p>'+
+    '<p class="note">'+T('Your list and API key stay in this browser.','단어 목록과 API 키는 이 브라우저에만 저장해요.')+'</p>'+
     action('manual',T('Type words instead','직접 입력하기')));
  }
- function cleanWord(s){
-   return s.replace(/\s*\[[^\]]*\].*$/,'').replace(/\s+(n|v|adj|adv|prep|conj|vt|vi|a)\.\s*$/i,'').replace(/^[^a-z]+|[^a-z]+$/ig,'').replace(/\s+/g,' ').trim();
- }
- function parse(text){
-   const rows=[];
-   let waiting=[];
-   for(let raw of text.normalize('NFKC').split(/\r?\n/)){
-     let line=raw.replace(/^[\s#•*·|☐☑\d:().\-]+/,'').trim();
-     if(!line||/^(day|unit|chapter|lesson|TOEIC|vocabulary|단어장|영단어|단어\s+뜻|word\s+meaning|english\s+korean)(\s*[\d.: -]*)$/i.test(line))continue;
-
-     // Preserve the spacing between columns, even when a page has two lists.
-     const parts=line.split(/(?<=[가-힣)])\s+(?=(?:\d+[\s.)-]*)?[a-zA-Z]{2,}[^가-힣]*[가-힣])/);
-     for(let part of parts){
-       let korean=part.search(/[가-힣]/),first=part.search(/[a-z]/i);
-       if(korean>=0&&(first<0||korean<first)){
-         if(first>=0)rows.push([cleanWord(part.slice(first)),part.slice(0,first).replace(/[|:–-]+$/,'').trim()]);
-         else if(waiting.length)rows[waiting.shift()][1]=part;
-         continue;
-       }
-       if(first<0)continue;
-       if(korean<0){
-         const pair=part.split(/\s*(?:[:=|]|\s[-–—]\s)\s*/);
-         if(pair.length>1&&cleanWord(pair[0])&&pair[1].trim()){
-           rows.push([cleanWord(pair.shift()),pair.join(' ').trim()]);continue;
-         }
-         for(const cell of part.split(/\s{3,}/)){
-           const term=cleanWord(cell);
-           if(!term)continue;
-           waiting.push(rows.length);rows.push([term,'']);
-         }
-       }else{
-         const term=cleanWord(part.slice(0,korean).replace(/[(【\[]?\s*$/,''));
-         const prefix=part.slice(0,korean).match(/[~(]+\s*$/)?.[0]||'';
-         let meaning=prefix.trim()+part.slice(korean).replace(/\s{2,}/g,' ').replace(/[\s|]+$/,'');
-         if(term&&!/^(word|vocabulary|english|meaning|day|unit)$/i.test(term))rows.push([term,meaning]);
-       }
-     }
+ function getApiKey(){
+   let saved=localStorage.getItem(apiKeyStorage)||'';
+   if(!saved){
+     saved=prompt(T('Enter your Gemini API key from Google AI Studio:','Google AI Studio에서 발급받은 Gemini API 키를 입력하세요:'))||'';
+     saved=saved.trim();
+     if(saved)localStorage.setItem(apiKeyStorage,saved);
    }
-   return rows;
- }
- function loadReader(){
-   if(window.Tesseract)return Promise.resolve();
-   if(!scriptPromise)scriptPromise=new Promise((resolve,reject)=>{
-     const el=document.createElement('script');
-     el.src='./ocr/tesseract.min.js';
-     el.onload=resolve;el.onerror=()=>{scriptPromise=null;reject(new Error('OCR loader'))};
-     document.head.append(el);
-   });
-   return scriptPromise;
+   return saved;
  }
  async function prepare(file){
    const url=URL.createObjectURL(file);
@@ -112,22 +72,69 @@ const vocabulary=(()=>{
      const image=new Image();image.src=url;await image.decode();
      const canvas=document.createElement('canvas');
      const w=image.naturalWidth,h=image.naturalHeight;
-     const scale=Math.min(1,2400/w,2850/h,Math.sqrt(4600000/(w*h)));
+     const scale=Math.min(1,2000/w,2400/h);
      canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-     const ctx=canvas.getContext('2d',{willReadFrequently:true});
+     const ctx=canvas.getContext('2d');
      ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
      ctx.drawImage(image,0,0,canvas.width,canvas.height);
-     return canvas;
+     return canvas.toDataURL('image/jpeg',0.85).split(',')[1];
    }finally{URL.revokeObjectURL(url)}
+ }
+ async function extractWithGemini(base64,apiKey,signal){
+   const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(apiKey);
+   const promptText=
+     '이 사진은 영어 단어장 또는 교재 페이지입니다. 사진에서 핵심 영어 단어와 그에 해당하는 한국어 뜻만 모두 추출해 주세요. '+
+     '발음기호([dilívər] 등), 예문, 예문 해석, 번호(01, 02 등), 옆 페이지의 문제, 종이 뒷면 비침은 모두 무시하세요. '+
+     '한 줄에 두 단어가 묶여 있는 경우(예: 19-20 donate : support)도 각각 별도의 항목으로 분리해서 추출하세요.';
+   const body={
+     contents:[{
+       parts:[
+         {text:promptText},
+         {inline_data:{mime_type:'image/jpeg',data:base64}}
+       ]
+     }],
+     generationConfig:{
+       responseMimeType:'application/json',
+       responseSchema:{
+         type:'ARRAY',
+         items:{
+           type:'OBJECT',
+           properties:{
+             word:{type:'STRING'},
+             meaning:{type:'STRING'}
+           },
+           required:['word','meaning']
+         }
+       }
+     }
+   };
+   const res=await fetch(url,{
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(body),
+     signal
+   });
+   if(!res.ok){
+     if(res.status===400||res.status===403)localStorage.removeItem(apiKeyStorage);
+     throw new Error('API '+res.status);
+   }
+   const data=await res.json();
+   const text=data.candidates?.[0]?.content?.parts?.[0]?.text||'[]';
+   const list=JSON.parse(text);
+   return Array.isArray(list)
+     ?list.map(item=>[String(item.word||'').trim(),String(item.meaning||'').trim()]).filter(([w,m])=>w&&m)
+     :[];
  }
  function abort(){
    const prev=session;session=null;
-   if(prev){clearTimeout(prev.timer);prev.workers.forEach(worker=>worker.terminate());prev.cancel?.(new Error('Stopped'))}
+   if(prev){clearTimeout(prev.timer);prev.controller?.abort();prev.cancel?.(new Error('Stopped'))}
  }
  async function read(files){
    if(!files.length)return;
+   const apiKey=getApiKey();
+   if(!apiKey){toast(T('API key is required to read photos.','사진을 읽으려면 Gemini API 키가 필요해요.'));return}
    abort();
-   const task=session={workers:new Map()};
+   const task=session={controller:new AbortController()};
    present(T('Reading your list','단어장을 읽고 있어요'),thumb()+
      '<p class="center" id="reading" role="status"></p><progress max="100" value="0"></progress>'+
      action('stop',T('Cancel','취소')));
@@ -137,76 +144,36 @@ const vocabulary=(()=>{
      $('#reading').textContent=T('Reading photo ','사진 인식 중 ')+(task.index+1)+' / '+files.length+' · '+pct+'%';
      $('.vocab progress').value=pct;
    };
-   task.index=0;report(0);
+   task.index=0;report(10);
    const found=[],verified=new Map(),uncertain=new Set();
    let failed=0;
    const cancel=new Promise((_,reject)=>{task.cancel=reject});
    const job=async()=>{
-     await loadReader();if(task!==session)return;
-     const root=new URL('./ocr/',location.href).href;
-     async function getWorker(language){
-       if(task.workers.has(language))return task.workers.get(language);
-       const worker=await Tesseract.createWorker(language,1,{
-         workerPath:root+'worker.min.js',workerBlobURL:false,corePath:root+'tesseract-core-lstm.js',
-         langPath:root,cacheMethod:'none',
-         errorHandler:err=>task.cancel(err),
-         logger:m=>{if(task.single&&m.status==='recognizing text')report(15+85*m.progress)}
-       });
-       if(session!==task){worker.terminate();throw new Error('Stopped')}
-       task.workers.set(language,worker);
-       const page=language==='eng+kor';
-       await worker.setParameters({tessedit_pageseg_mode:page?'6':'7',preserve_interword_spaces:'1',user_defined_dpi:'300'});
-       return worker;
-     }
      for(let i=0;i<files.length&&task===session;i++){
-       task.index=i;report(15);
-       let canvas;
-       try{canvas=await prepare(files[i])}catch{failed++;continue}
+       task.index=i;report(20);
+       let base64;
+       try{base64=await prepare(files[i])}catch{failed++;continue}
        if(session!==task)return;
-       task.single=false;
-       const page=await workbook.read(canvas,getWorker,p=>report(15+85*p),()=>task===session);
-       let extracted=page?.pairs;
-       if(page?.missed)failed++;
-       if(!extracted?.length){
-         task.single=true;
-         const worker=await getWorker('eng+kor');
-         const plain=document.createElement('canvas');
-         const zoom=Math.min(2.5,1900/canvas.width,2750/canvas.height,Math.sqrt(3800000/(canvas.width*canvas.height)));
-         plain.width=Math.round(canvas.width*zoom)+40;plain.height=Math.round(canvas.height*zoom)+40;
-         const ctx=plain.getContext('2d');
-         ctx.fillStyle='white';ctx.fillRect(0,0,plain.width,plain.height);
-         ctx.filter='grayscale(1) contrast(1.18)';
-         ctx.drawImage(canvas,20,20,plain.width-40,plain.height-40);
-         const {data:result}=await worker.recognize(plain);
-         extracted=parse(result.text);
-         // Mixed-language OCR sometimes mistakes a Korean column for extra
-         // English words. Re-read the original pixels when that happens.
-         const quality=rows=>rows.reduce((n,[term,gloss])=>n+(/[가-힣]/.test(gloss)&&term.length<45?2:-1),0);
-         if(task===session&&(!extracted.length||extracted.some(p=>!p[1]))){
-           const backup=parse((await worker.recognize(canvas)).data.text);
-           if(backup.length&&quality(backup)>quality(extracted))extracted=backup;
-         }
-         for(const [term,gloss] of extracted){
-           if(!gloss)uncertain.add(normal(term));
-         }
-       }
+       report(50);
+       let extracted=[];
+       try{extracted=await extractWithGemini(base64,apiKey,task.controller.signal)}
+       catch(err){if(session!==task)return;failed++;continue}
+       report(95);
        if(!extracted.length)failed++;
        for(const pair of extracted){
-         const key=normal(pair[0]),saved=corrections.get(signature(pair));
+         const saved=corrections.get(signature(pair));
          const next=saved?saved.slice():pair;
-         if(saved||page?.verified.has(key))verified.set(normal(next[0]),next[1]);
-         else if(page?.uncertain.has(key))uncertain.add(normal(next[0]));
+         verified.set(normal(next[0]),next[1]);
          found.push(next);
          sources.set(normal(next[0]),pair);
        }
      }
    };
    let error=false;
-   task.timer=setTimeout(()=>task.cancel(new Error('Timed out')),90000*files.length);
+   task.timer=setTimeout(()=>task.cancel(new Error('Timed out')),60000*files.length);
    try{await Promise.race([cancel,job()])}catch{error=true}
    if(session!==task)return;
    abort();
-   // Reconcile a previously misread definition in the editable preview only.
    let revised=false;
    for(const pair of draft){
      const meaning=verified.get(normal(pair[0]));
@@ -221,14 +188,10 @@ const vocabulary=(()=>{
      const order=new Map(Array.from(imported,(key,i)=>[key,i]));
      draft.sort((a,b)=>(order.get(normal(a[0]))??imported.size)-(order.get(normal(b[0]))??imported.size));
    }
-   const notice=error||failed?T('Some text couldn’t be read. Try a clearer photo or type the words below.','일부 내용을 읽지 못했어요. 더 선명한 사진을 넣거나 아래에 직접 입력해 주세요.'):
-    uncertain.size?T('Check the highlighted words. Saved corrections will be remembered here.','표시된 단어를 확인해 주세요. 수정한 내용은 저장하면 이 브라우저가 기억해요.'):
+   const notice=error||failed?T('Some text couldn’t be read. Check your API key or try a clearer photo.','일부 내용을 읽지 못했어요. API 키를 확인하거나 더 선명한 사진을 넣어 주세요.'):
     revised?T('Some meanings were updated to match the workbook. Review before saving.','기존 단어의 뜻을 교재에 맞춰 수정했어요. 저장 전에 확인해 주세요.'):
     fresh.length?T(imported.size+' words read. Edits are remembered when you save.',imported.size+'개를 읽었어요. 수정한 내용은 저장하면 이 브라우저가 기억해요.'):T('These words are already in your list.','이미 등록한 단어예요.');
    review(notice);
-   for(const el of panel.querySelectorAll('.pair')){
-     if(uncertain.has(normal(el.children[0].value)))el.classList.add('checkWord');
-   }
  }
  function row(pair){
    const [word='',meaning='']=pair;
