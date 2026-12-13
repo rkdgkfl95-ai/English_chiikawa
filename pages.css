@@ -1,0 +1,59 @@
+[hidden]{display:none!important}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #366f94;outline-offset:4px}
+.logo{display:block;width:fit-content}
+.logo:hover{color:#435632}
+.subpage .app{height:auto;min-height:max(100svh,630px);overflow:visible}
+.subpage header{position:relative;top:auto;margin:calc(4.2 * var(--unit)) auto 0}
+.subpage nav{flex-shrink:0;position:sticky;z-index:1;bottom:max(14px,env(safe-area-inset-bottom));margin-top:auto;box-shadow:0 4px 22px #42732417}
+#sectionPage{max-width:846px;width:89%;margin:auto;padding:36px 0 56px;align-items:stretch}
+.pageTitle{display:flex;align-items:flex-end;justify-content:space-between;position:relative}
+.pageTitle h2{font-size:clamp(2rem,3.6vw,3rem);line-height:1.16;margin-bottom:18px;-webkit-text-stroke:.018em;letter-spacing:-.04em}
+.jamHome{width:clamp(94px,12vw,132px);height:clamp(76px,9.6vw,106px);overflow:hidden;margin:0 5%;flex-shrink:0;border-radius:18% 18% 0 0}
+.jamHome svg{display:block;width:94%;margin-inline:auto;transition:transform .3s ease;transform-origin:50% 80%}
+.jamHome:hover svg{transform:rotate(-9deg) translateY(-3%)}
+.split{display:grid;position:relative;grid-template-columns:1fr 1.25fr;padding:clamp(26px,3.6vw,52px) 0;background:#fff;border-radius:36px;box-shadow:0 12px 35px #3767490c;align-items:stretch}
+.column{display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding-inline:clamp(24px,3.5vw,50px);min-width:0}
+.column+.column{border-left:1.5px solid #e5ecdf}
+.column h3{font-size:1.3rem;letter-spacing:-.02em}
+.metric{display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-size:1.12rem}
+.pageIcon{display:grid;place-items:center;border-radius:50%;background:#eaf7d3;color:#578c32;width:56px;height:56px;margin-bottom:8px}
+.pageIcon:has([href="#award"]){background:#fff4d5;color:#dd9f36}
+.pageIcon svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.metric strong{font-size:2.7rem;line-height:1.12;letter-spacing:-.02em;-webkit-text-stroke:.025em}
+.column:has([href="#phone"]) strong{font-size:clamp(1.26rem,2vw,1.68rem);-webkit-text-stroke:0}
+.metric+small{margin-top:10px}
+.column .primary{margin-top:20px}
+.column label{margin:0;font-size:1.17rem}
+.column input{height:62px;padding:10px 18px;font-size:1.4rem;appearance:none;margin-top:12px}
+.copy{line-height:1.55;color:#53624a;margin-top:12px}
+.sessionList{margin-top:15px;display:grid;gap:10px;max-height:36svh;overflow:auto;padding:3px}
+.sessionList .entry:hover{background:#e9f6d2}
+.column .giftLine:first-child{padding-top:0}
+.column .giftLine:nth-child(2){border:none}
+.column .week{margin:24px 0 15px}
+.column .week span{width:clamp(28px,3.85vw,42px)}
+.subpage #notice{bottom:125px;z-index:2}
+@media(max-width:720px){
+ .subpage header{margin-top:max(calc(4 * var(--unit)),env(safe-area-inset-top));width:90%}
+ #sectionPage{width:min(90%,490px);padding:23px 0 32px}
+ .pageTitle h2{font-size:clamp(1.48rem,6.9vw,2.1rem);margin-bottom:13px}
+ .jamHome{width:22%;height:auto;aspect-ratio:1.24;margin-right:6%}
+ .split{grid-template-columns:1fr;padding:clamp(18px,5.8vw,30px);border-radius:26px}
+ .column{padding-inline:0}
+ .column+.column{border-left:0;border-top:1.5px solid #e5ecdf;margin-top:20px;padding-top:20px}
+ .column .primary,.column .plain{margin-top:13px}
+ .column .giftLine{padding:12px 0}
+ .column .giftLine:first-child{padding-top:0}
+ .metric{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 15px;font-size:1rem}
+ .pageIcon{grid-row:span 2;margin:0;width:50px;height:50px}
+ .metric strong{font-size:2rem}
+ .column .week span{width:clamp(29px,8.5vw,42px)}
+ .column .week{margin:18px 0 12px}
+ .column h3,.column label{font-size:1.1rem}
+ .column input{height:54px}
+ .copy{font-size:.98rem}
+ .subpage #notice{bottom:106px}
+ .subpage nav{margin-bottom:max(3svh,env(safe-area-inset-bottom))}
+}
+@media(max-width:365px){.subpage header{width:93%}.metric{gap:3px 9px}.column:has([href="#phone"]) strong{font-size:1.12rem}}

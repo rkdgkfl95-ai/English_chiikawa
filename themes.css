@@ -1,0 +1,57 @@
+
+/* Scene palettes follow the saved companion on every screen. */
+body[data-scene=mouse]{
+ --ink:#543944;--accent:#9a526d;--tint:#f7dde2;--pale:#fff1f3;--deep:#83425b;
+ --strong:#b85f7e;--shine:#cf7892;--shade:#7c52684a;--label:#fff;
+ --bar:#f6dce2f7;--dark:var(--deep);--mint:var(--tint);--green:var(--accent);
+}
+body[data-scene=cat]{
+ --ink:#293748;--accent:#466886;--tint:#dce9f4;--pale:#f0f5fa;--deep:#345979;
+ --strong:#456886;--shine:#5d86a6;--shade:#2b273766;--label:#fff;
+ --bar:#d9e7f2f7;--dark:var(--deep);--mint:var(--tint);--green:var(--accent);
+}
+body:is([data-scene=mouse],[data-scene=cat]){
+ color:var(--ink);background:var(--pale)
+}
+body:is([data-scene=mouse],[data-scene=cat]) :is(.profile,.languages,.badge,.pageIcon,.week .done){background:var(--tint);color:var(--deep)}
+body:is([data-scene=mouse],[data-scene=cat]) :is(.languages button,.languages button:lang(ko),nav a,.logo:hover){color:var(--ink)}
+body:is([data-scene=mouse],[data-scene=cat]) nav a[aria-current]{color:var(--accent)}
+body:is([data-scene=mouse],[data-scene=cat]) nav{background:var(--bar);box-shadow:0 4px 18px #48251216}
+body:is([data-scene=mouse],[data-scene=cat]) :is(#talk,.primary):not(:disabled){background:linear-gradient(var(--shine),var(--strong));color:var(--label);box-shadow:inset 0 2px 1px #ffffff26,0 5px 12px #67311918}
+body:is([data-scene=mouse],[data-scene=cat]) :is(.plain,.round,.banner,.entry,.primary:disabled,.summary,.tip){background:var(--pale);color:var(--deep)}
+body:is([data-scene=mouse],[data-scene=cat]) :is(.card,.split){box-shadow:0 5px 18px #6a41410b}
+body:is([data-scene=mouse],[data-scene=cat]) .jam:before{background:radial-gradient(ellipse,var(--shade),transparent 72%)}
+body:is([data-scene=mouse],[data-scene=cat]) .jam:after{background:var(--shade)}
+body[data-scene=mouse] #meadow{background:#fff7f3}
+
+.choiceCard{padding:0 0 12px;gap:0}
+.choiceCard svg{width:min(68%,74px)}
+.choiceCard:has(svg){background:#fcfaf7}
+.choice input[value=mouse]:checked+.choiceCard{border-color:#bd6783;background:#ffedf2;box-shadow:inset 0 0 0 1px #bd6783}
+.choice input[value=cat]:checked+.choiceCard{border-color:#638ba9;background:#e7f4ff;box-shadow:inset 0 0 0 1px #638ba9}
+.choice input[value=mouse]:checked+.choiceCard:before{background-color:#bd6783}
+.choice input[value=cat]:checked+.choiceCard:before{background-color:#496f8e}
+.choiceCard svg{pointer-events:none}
+@media(max-width:405px){.choiceCard{padding:4px 0 10px}}
+@media(max-height:760px){.choiceCard svg{width:min(68%,55px)}}
+
+body[data-scene=mouse].subpage .pageTitle{position:relative}
+body[data-scene=mouse].subpage .pageTitle h2{background:#fff8f2;border-radius:12px;padding:4px 8px;margin-left:-8px}
+body[data-scene=cat] #meadow{background:#687182}
+body[data-scene=cat] header .logo,body[data-scene=cat].subpage .pageTitle h2{color:#fffcf6;text-shadow:0 2px 8px #20223877}
+body[data-scene=cat] header .logo:hover{color:#d7efff}
+.wallet svg.coinArt,.gain svg.coinArt{width:1.52em;height:1.52em}
+@media(max-width:759px){.wallet svg.coinArt{width:1.45em;height:1.45em}}
+body:is([data-scene=mouse],[data-scene=cat]) #notice{background-color:var(--ink)}
+body[data-scene=mouse] #talk,body[data-scene=mouse] .primary:not(:disabled){--shine:#c26683;--strong:#af4d70}
+
+body:is([data-scene=mouse],[data-scene=cat]) #meadow>svg{
+ filter:blur(clamp(.82px,.14vw,2.25px));
+ transform:scale(1.006)
+}
+.choiceCard{justify-content:center;padding:7px 0}
+@media(min-width:406px){.choiceCard{padding:8px 0}}
+
+/* The short ears leave more unused headroom in the shared portrait viewBox. */
+.choice input[value=cat]+.choiceCard svg{translate:0 -8.1%}
+.choice input[value=mouse]+.choiceCard svg{translate:0 -9.4%}

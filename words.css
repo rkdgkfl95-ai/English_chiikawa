@@ -1,0 +1,70 @@
+.card.words strong{font-size:clamp(1.42rem,2.05vw,2rem);line-height:1.18;letter-spacing:-.03em}
+.words strong:lang(ko){-webkit-text-stroke:0}
+.vocab{--wash:var(--pale,#f3fae8);--edge:var(--tint,#e7f2d7);--pen:var(--deep,var(--dark));overflow-wrap:anywhere}
+.photoPick{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--wash);border-radius:19px;padding:15px;color:var(--pen);cursor:pointer;margin:0;overflow:hidden}
+.photoPick input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+.photoPick:has(:focus-visible){outline:3px solid var(--pen);outline-offset:3px}
+.photoPick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.photoPick.large{padding:30px 10px;flex-direction:column;border:2px dashed var(--edge);font-size:1.16rem}
+.photoPick.large svg{width:46px;height:46px;stroke-width:1.75}
+.vocab .note{color:#656565;line-height:1.55}
+.vocab .note+.note{margin-top:7px;font-size:.82rem}
+.pairList,.mistakes{max-height:min(30dvh,262px);overflow:auto;overscroll-behavior:contain;padding:4px;margin:0 -4px}
+.pair,.pairLabels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr) 32px;gap:7px;align-items:center}
+.pairLabels{margin:18px 0 2px 4px;font-size:.88rem;color:var(--pen)}
+.pair+.pair{margin-top:7px}
+.vocab :is(input,select){border-color:var(--edge);background-color:#fdfcfc}
+.vocab :is(input,select):focus-visible{outline:2px solid var(--pen)}
+.pair input{padding:10px 8px;border-radius:12px;margin:0}
+.pair .round{width:32px;height:32px}
+.pair .round svg{width:16px}
+.wordBar,.quizLine{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.textAction{color:var(--pen);padding:11px 4px;font-size:.95rem;font-weight:700}
+.textAction:hover{text-decoration:underline}
+.modeLabel{margin-top:6px}
+.vocab .option{background:var(--wash);color:var(--pen);padding:14px 8px;border:1px solid var(--edge)}
+.answerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.answerGrid .option:hover{border-color:var(--pen)}
+#answers>.textAction{display:block;margin:8px auto 0}
+.quizLine span{font-weight:700;color:var(--pen);white-space:nowrap}
+.vocab progress{width:100%;height:7px;display:block;border:0;border-radius:20px;overflow:hidden;margin:12px 0 18px;accent-color:var(--green);background:var(--edge)}
+.vocab progress::-webkit-progress-bar{background:var(--edge)}
+.vocab progress::-webkit-progress-value{background:var(--green)}
+.promptWord{font-size:clamp(1.6rem,5vw,2rem);text-align:center;margin:24px auto 26px;color:var(--pen);line-height:1.26}
+.feedback{border-radius:20px;padding:18px;text-align:center}
+.feedback.yes{background:#eff9e5;color:#385d26}.feedback.no{background:#fff2e8;color:#8a412d}
+.feedback p{font-size:1.16rem;font-weight:700;margin:6px 0}
+.mistakes p{padding:9px 0;border-bottom:1px solid var(--edge)}
+.mistakes b{color:var(--pen);margin-right:6px}
+@media(max-width:759px),(max-aspect-ratio:4/5){
+ .card.words strong{font-size:clamp(1.15rem,5.5vw,1.8rem);margin-top:calc(1 * var(--unit))}
+ .card.words strong:lang(ko){font-size:clamp(1.27rem,5.7vw,1.85rem)}
+}
+@media(max-width:360px){.pair,.pairLabels{gap:5px}.card.words{padding-inline:4.9vw}}
+@media(max-height:695px){.vocab .primary{margin-top:12px}.pairList{max-height:22dvh}.photoPick:not(.large){padding:10px}}
+
+.photoOnly{display:flex;align-items:center;gap:9px;margin:4px 0 10px;font-size:.92rem;color:var(--pen)}
+.photoOnly input{height:18px;width:18px;accent-color:var(--green);margin:0}
+.pair[data-from-photo] input{background:var(--wash)}
+dialog:has(.vocab){width:min(510px,calc(100% - 24px));scrollbar-width:thin}
+.pairList{scrollbar-width:thin}
+@media(max-width:450px){
+ #panel:has(.vocab) .panelHead{margin-bottom:14px}
+ #panel:has(.vocab) .note{margin-top:10px}
+ .pairLabels{display:none}
+ .pairList{margin-top:10px;max-height:clamp(125px,calc(89dvh - 397px),265px)}
+ .pair{grid-template-columns:minmax(0,1fr) 32px;gap:0 8px}
+ .pair input{padding:7px 10px}
+ .pair input:first-child{font-weight:700;border-radius:12px 12px 0 0;border-bottom-width:0}
+ .pair input:nth-child(2){grid-row:2;grid-column:1;border-radius:0 0 12px 12px}
+ .pair .round{grid-column:2;grid-row:1/3}
+ .pair input:focus{position:relative;z-index:1}
+ .modeLabel{margin-top:0;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:.94rem}
+ .modeLabel select{width:65%;margin-top:0;padding-block:10px}
+ .photoPick:not(.large){padding:12px}
+ .wordBar{margin-bottom:4px}
+ .vocab .primary{margin-top:14px}
+}
+@media(max-height:710px){.vocab:has(.photoOnly) .pairList{max-height:145px}}
+
+.vocab .pair.checkWord input{border:2px solid #cf8b38;background:#fff9ed}
