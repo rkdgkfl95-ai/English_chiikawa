@@ -145,7 +145,7 @@ const vocabulary=(()=>{
      $('.vocab progress').value=pct;
    };
    task.index=0;report(10);
-   const found=[],verified=new Map(),uncertain=new Set();
+   const found=[],verified=new Map();
    let failed=0;
    const cancel=new Promise((_,reject)=>{task.cancel=reject});
    const job=async()=>{
@@ -193,22 +193,31 @@ const vocabulary=(()=>{
     fresh.length?T(imported.size+' words read. Edits are remembered when you save.',imported.size+'개를 읽었어요. 수정한 내용은 저장하면 이 브라우저가 기억해요.'):T('These words are already in your list.','이미 등록한 단어예요.');
    review(notice);
  }
- function row(pair){
+ function row(pair,idx=0){
    const [word='',meaning='']=pair;
-   return '<div class="pair"'+(photoRows.has(pair)?' data-from-photo':'')+'><input aria-label="'+T('English word','영어 단어')+'" placeholder="'+T('Word','영어 단어')+'" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+escapeText(word)+'">'+
+   const num=String(idx+1).padStart(2,'0');
+   return '<div class="pair" style="display:grid;grid-template-columns:28px 1fr 1fr auto;gap:8px;align-items:center;"'+(photoRows.has(pair)?' data-from-photo':'')+'>'+
+     '<span class="pairNum" style="font-size:13px;font-weight:700;opacity:.6;text-align:center;">'+num+'</span>'+
+     '<input aria-label="'+T('English word','영어 단어')+'" placeholder="'+T('Word','영어 단어')+'" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+escapeText(word)+'">'+
      '<input aria-label="'+T('Meaning','뜻')+'" placeholder="'+T('Meaning','뜻')+'" value="'+escapeText(meaning)+'">'+
      '<button type="button" class="round" data-word="remove" aria-label="'+T('Remove word','단어 삭제')+'">'+icon('x')+'</button></div>';
+ }
+ function renumber(){
+   panel.querySelectorAll('.pair .pairNum').forEach((el,i)=>{
+     el.textContent=String(i+1).padStart(2,'0');
+   });
  }
  function collect(){
    draft=[];photoRows.clear();
    for(const r of panel.querySelectorAll('.pair')){
-     const pair=Array.from(r.querySelectorAll('input'),i=>i.value.trim());
+     const inputs=Array.from(r.querySelectorAll('input'));
+     const pair=inputs.map(i=>i.value.trim());
      if(!pair.some(Boolean))continue;
      draft.push(pair);
      if(r.hasAttribute('data-from-photo')){
        photoRows.add(pair);
-       const original=sources.get(normal(r.children[0].defaultValue));
-       if(original&&Array.from(r.querySelectorAll('input')).some(el=>el.value.trim()!==el.defaultValue)){
+       const original=sources.get(normal(inputs[0].defaultValue));
+       if(original&&inputs.some(el=>el.value.trim()!==el.defaultValue)){
          pending.push([original,pair]);
          sources.set(normal(pair[0]),original);
        }
@@ -219,8 +228,8 @@ const vocabulary=(()=>{
    present(T('My vocabulary','내 단어장'),
      upload(T('Add photo','사진 추가'))+
      '<p class="note">'+(message||T('Edit the list below. Words without meanings become spelling questions.','목록을 직접 수정할 수 있어요. 뜻이 없는 단어는 철자 문제로 나와요.'))+'</p>'+
-     '<div class="pairLabels"><b>'+T('English','영어 단어')+'</b><b>'+T('Meaning','뜻')+'</b></div>'+
-     '<div class="pairList">'+(draft.length?draft:[[]]).map(row).join('')+'</div>'+
+     '<div class="pairLabels" style="display:grid;grid-template-columns:28px 1fr 1fr auto;gap:8px;align-items:center;"><b style="text-align:center;">No.</b><b>'+T('English','영어 단어')+'</b><b>'+T('Meaning','뜻')+'</b><span></span></div>'+
+     '<div class="pairList">'+(draft.length?draft:[[]]).map((p,i)=>row(p,i)).join('')+'</div>'+
      '<div class="wordBar">'+action('add',T('+ Add word','+ 단어 추가'),'textAction')+action('save',T('Save list','목록 저장'),'textAction')+'</div>'+
      (photoRows.size&&photoRows.size<draft.length?'<label class="photoOnly"><input type="checkbox" id="onlyNew" checked>'+T('Quiz this upload only','이번에 올린 사진만 출제')+'</label>':'')+
      '<label class="modeLabel">'+T('Quiz type','퀴즈 유형')+'<select id="wordMode"><option value="meaning">'+T('Meaning','뜻 고르기')+'</option><option value="spelling">'+T('Spelling','철자 쓰기')+'</option></select></label>'+
@@ -229,8 +238,11 @@ const vocabulary=(()=>{
  }
  function commit(start){
    collect();
-   const invalid=Array.from(panel.querySelectorAll('.pair')).find(r=>!r.children[0].value.trim()&&r.children[1].value.trim());
-   if(invalid){invalid.children[0].focus();toast(T('Enter the missing English word.','비어 있는 영어 단어를 입력해 주세요.'));return}
+   const invalid=Array.from(panel.querySelectorAll('.pair')).find(r=>{
+     const inputs=r.querySelectorAll('input');
+     return !inputs[0].value.trim()&&inputs[1].value.trim();
+   });
+   if(invalid){invalid.querySelector('input').focus();toast(T('Enter the missing English word.','비어 있는 영어 단어를 입력해 주세요.'));return}
    if(start&&!draft.length){toast(T('Add a word first.','영어 단어를 추가해 주세요.'));return}
    if(!draft.length&&deck.length){
      present(T('Clear your list?','단어장을 비울까요?'),'<p>'+T('This removes your saved words and corrections from this browser.','이 브라우저에 저장된 단어와 교정 기록이 모두 삭제돼요.')+'</p>'+action('clear',T('Clear list','모두 삭제'),'primary')+action('open',T('Cancel','취소')));return;
@@ -315,8 +327,13 @@ const vocabulary=(()=>{
    switch(id){
      case 'open':open();break;
      case 'manual':review();$('.pair input').focus();break;
-     case 'add':$('.pairList').insertAdjacentHTML('beforeend',row([]));$('.pair:last-child input').focus();break;
-     case 'remove':target.closest('.pair').remove();break;
+     case 'add':{
+       const n=panel.querySelectorAll('.pair').length;
+       $('.pairList').insertAdjacentHTML('beforeend',row([],n));
+       $('.pair:last-child input').focus();
+       break;
+     }
+     case 'remove':target.closest('.pair').remove();renumber();break;
      case 'save':commit(false);break;
      case 'clear':draft=[];if(persist())open();break;
      case 'stop':abort();review();break;
