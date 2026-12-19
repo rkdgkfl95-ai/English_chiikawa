@@ -23,10 +23,10 @@ function titleAndContent(){
    }
    case 'schedule':{
      body=`<div class="split"><div class="column">
-       ${metric('phone',T('Next call','다음 통화'),$('#next').textContent)}
+       ${metric('phone',T('Next call · KST','다음 통화 · KST'),$('#next').textContent)}
        <p class="copy">${T('Keep this page open for a reminder at your chosen time.','페이지를 열어 두면 예약 시간에 알림이 떠요.')}</p>
        </div><form class="column" id="scheduleForm">
-       <label>${T('Daily practice time','매일 통화할 시간')}<input type="time" required name="time" value="${data.time}"></label>
+       <label>${T('Daily practice time (Seoul, KST)','매일 통화할 시간 (한국 시간)')}<input type="time" required name="time" value="${data.time}"></label>
        <button class="primary">${T('Save time','시간 저장')}</button></form></div>`;
      break;
    }

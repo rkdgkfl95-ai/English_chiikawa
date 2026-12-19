@@ -63,7 +63,7 @@ function drawHome(){
  vocabulary.card();
  $('.rank .details span').textContent=T('Weekly rank','주간 랭킹');
  $('.rank .row span').textContent=T('Top 15%','상위 15%');
- $('.schedule .details span').textContent=T('Next call','다음 통화');
+ $('.schedule .details span').textContent=T('Next call · KST','다음 통화 · KST');
  $('#poseTitle').textContent='';notice.textContent='';
  renderWallet();clock();
 }
@@ -112,16 +112,17 @@ function openPanel(title,body,type){
  $('#heading').focus({preventScroll:true});dialog.scrollTop=0;
 }
 function closePanel(){stopVoice();dialog.close();view='';activeNav(currentPage)}
+const seoulTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",hourCycle:"h23",hour:"2-digit",minute:"2-digit"});
 function clock(now=new Date()){
  const [hours,minutes]=data.time.split(':').map(Number);
- const t=new Date(now);t.setHours(hours,minutes,0,0);
- const diff=t-now;
- const day=diff<=-60000?'Tomorrow':'Today';
+ const [h,m]=seoulTime.format(now).split(':').map(Number);
+ const remaining=hours*60+minutes-h*60-m;
+ const day=remaining<0?'Tomorrow':'Today';
  const next=$('#next');
  const time=(hours%12||12)+':'+String(minutes).padStart(2,'0');
  next.textContent=T(day+' '+time+(hours<12?' AM':' PM'),(day==='Today'?'오늘':'내일')+(hours<12?' 오전 ':' 오후 ')+time);
  next.classList.toggle('wide',day==='Tomorrow');
- return diff<=0&&diff>-60000;
+ return remaining===0;
 }
 drawHome();let ringing=clock();
 setInterval(()=>{
@@ -144,7 +145,7 @@ function profile(){
 document.addEventListener('submit',e=>{
  if(!['scheduleForm','profileForm'].includes(e.target.id))return;
  e.preventDefault();const form=new FormData(e.target);let msg;
- if(e.target.id==='scheduleForm'){data.time=form.get('time');ringing=false;clock();msg=T('Daily practice time saved','통화 시간을 저장했어요.')}
+ if(e.target.id==='scheduleForm'){data.time=form.get('time');ringing=false;clock();msg=T('Saved in Seoul time (KST)','한국 시간으로 저장했어요.')}
  else{data.character=form.get('character');pals.update();renderWallet();data.name=form.get('nickname').trim();data.rate=Number(form.get('rate'));msg=T('Profile saved','프로필을 저장했어요.')}
  closePanel();if(!onHome)refreshPage();toast(save()?msg:T('Storage is unavailable. Changes last until you reload.','브라우저 저장 공간을 사용할 수 없어 새로고침하면 변경 사항이 사라져요.'));
 });

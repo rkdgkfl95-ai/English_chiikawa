@@ -1,13 +1,13 @@
 // Detect the repeated blue vocabulary headings on Korean workbooks. Keep the
 // narrower word and definition crops separate so examples do not enter the list.
 const workbook=(()=>{
-function detect(data,w,h){
+function detect(data,w,h,contrast=1){
   const unit=Math.max(1,Math.round(Math.min(w,h)/675));
   const gw=Math.ceil(w/unit),gh=Math.ceil(h/unit);
   const cells=new Uint8Array(gw*gh);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const p=4*(y*w+x),r=data[p],g=data[p+1],b=data[p+2];
-    if(r<164&&b-r>Math.max(15,r*.185)&&b-g>=7&&g>=r-2)cells[Math.floor(y/unit)*gw+Math.floor(x/unit)]=1;
+    if(r<164&&b-r>Math.max(15,r*.185)*contrast&&b-g>=7*contrast&&g>=r-2)cells[Math.floor(y/unit)*gw+Math.floor(x/unit)]=1;
   }
   const chunks=[];
   for(let n=0;n<cells.length;n++){
@@ -119,7 +119,7 @@ function isolate(pixels,w,h,box,head=true,ink=.43){
  }
  return {raw,W,H};
 }
- // Reference spellings and glosses transcribed from the supplied Day 07 page.
+ // Reference spellings and glosses transcribed from the supplied Day 07 and 08 pages.
  // Use these only for supported headings with strong page-wide agreement.
  const corrected=new Map([
    ['deliver','배달하다'],['expire','만료되다'],
@@ -131,7 +131,27 @@ function isolate(pixels,w,h,box,head=true,ink=.43){
    ['depart','출발하다, 떠나다'],['eliminate','제거하다, 없애다'],
    ['reject','거절하다, 거부하다'],['attract','끌어모으다, 유인하다'],
    ['classify','분류하다, 구분하다'],['withdraw','(계좌에서 돈을) 인출하다'],
-   ['donate','기부하다'],['support','지지하다, 후원하다']
+   ['donate','기부하다'],['support','지지하다, 후원하다'],
+   ["exceed","초과하다, 넘다"],
+   ["finalize","완성하다, 마무리하다"],
+   ["present","수여하다, 주다"],
+   ["disrupt","지장을 주다, 방해하다"],
+   ["argue","주장하다, 언쟁하다"],
+   ["assess","평가하다"],
+   ["divert","다른 곳으로 돌리다, 우회시키다"],
+   ["establish","설립하다, 수립하다"],
+   ["suspect","의심하다"],
+   ["rephrase","바꾸어 말하다"],
+   ["expand","확장시키다"],
+   ["enclose","동봉하다"],
+   ["verify","확인하다, 증명하다"],
+   ["omit","생략하다, 누락하다"],
+   ["capture","획득하다, 포획하다"],
+   ["cite","인용하다"],
+   ["appoint","임명하다, 지명하다"],
+   ["demonstrate","시연하다, 설명하다"],
+   ["cancel","취소하다"],
+   ["suspend","중단하다, 정지하다"]
  ]);
  const lexicon=[...corrected.keys()];
  function distance(a,b){
@@ -204,7 +224,13 @@ function isolate(pixels,w,h,box,head=true,ink=.43){
  async function read(canvas,getWorker,progress,isActive){
    const w=canvas.width,h=canvas.height;
    const image=canvas.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h);
-   const boxes=columns(detect(image.data,w,h));
+   let boxes=columns(detect(image.data,w,h));
+   // Retry faint blue headings when the first pass falls just short of a full page.
+   const expected=boxes.length<=20?20:40;
+   if(boxes.length>=expected-4&&boxes.length<expected){
+     const alternate=columns(detect(image.data,w,h,.82));
+     if(alternate.length===expected&&boxes.every(b=>alternate.some(a=>Math.abs(a.x-b.x)<b.size&&Math.abs(a.y-b.y)<b.size)))boxes=alternate;
+   }
    if(boxes.length<4||boxes.length>120)return;
    const [eng,kor]=await Promise.all(['eng','kor'].map(getWorker));
    async function scan(worker,patch){
